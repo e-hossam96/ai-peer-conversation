@@ -1,0 +1,15 @@
+[project]
+name = "ai-peer-conversation"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "e-hossam96", email = "ehh.hossam@gmail.com" }
+]
+requires-python = ">=3.12.10"
+dependencies = [
+    "gradio>=5.31.0",
+    "openai>=1.82.0",
+    "pydantic>=2.11.5",
+    "pydantic-settings>=2.9.1",
+]

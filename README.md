@@ -1,14 +1,12 @@
 ---
-title: Ai Peer Conversation
-emoji: 🏃
-colorFrom: green
-colorTo: red
+title: AI Peer Conversation
+emoji: 🤖
+colorFrom: red
+colorTo: yellow
 sdk: gradio
 sdk_version: 5.31.0
-app_file: app.py
+app_file: main.py
 pinned: false
 license: mit
 short_description: Philosophical AI Experiment
 ---
-
-Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
