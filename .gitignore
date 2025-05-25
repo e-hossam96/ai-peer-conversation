@@ -1,5 +1,5 @@
 # Conversation files
-data/*.txt
+conversation__*.txt
 
 # Gradio UI files
 .gradio/
