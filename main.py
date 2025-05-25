@@ -1,163 +1,157 @@
-import time
 import openai
-import random
 import gradio as gr
 from datetime import datetime
 
 
 OPENAI_API_KEY = "ollama"
-OPENAI_API_BASE = "http://localhost:11434"
+OPENAI_API_BASE = "http://localhost:11434/v1"
 MODEL_NAME = "llama3.1:8b-instruct-q2_K"
 
-llm_client = openai.AsyncClient(
+llm_client = openai.Client(
     api_key=OPENAI_API_KEY,
     base_url=OPENAI_API_BASE,
 )
 
 
-# Mock AI response function (replace with your actual AI integration)
-def generate_ai_response(message, system_message, agent_name):
-    """
-    Mock function to simulate AI responses.
-    Replace this with your actual AI API calls (OpenAI, Anthropic, etc.)
-    """
-    # Simulate thinking time
-    time.sleep(0.1)
-
-    # Mock responses based on agent
-    if agent_name == "Agent A":
-        responses = [
-            f"As Agent A, I think {message.lower()} raises interesting points about efficiency.",
-            f"From my perspective as Agent A, I'd like to explore {message.lower()} further.",
-        ]
-    else:
-        responses = [
-            f"Agent B perspective: {message.lower()} presents some challenges we should address.",
-            f"As Agent B, I have a different view on {message.lower()} - let me elaborate.",
-        ]
-
-    return random.choice(responses)
-
-
-def start_conversation(system_msg_a, system_msg_b, num_turns=5):
-    """
-    Orchestrates the conversation between two AI agents
-    """
-    if not system_msg_a.strip() or not system_msg_b.strip():
-        return [
-            (
-                "System",
-                "⚠️ Please provide system messages for both agents before starting the conversation.",
-            )
-        ]
-
-    conversation = []
-    conversation.append(
-        (
-            "System",
-            f"🤖 **Conversation Started**\n\n**Agent A System Message:** {system_msg_a}\n\n**Agent B System Message:** {system_msg_b}\n\n---",
+def generate_ai_response(messages):
+    return (
+        llm_client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=messages,
+            max_tokens=512,
+            temperature=0.7,
         )
+        .choices[0]
+        .message.content.strip()
     )
 
-    # Initial message from Agent A
-    current_message = (
-        "Hello, I'd like to start our discussion based on my system instructions."
-    )
 
-    for turn in range(num_turns):
-        # Agent A speaks
-        if turn == 0:
-            agent_a_response = generate_ai_response(
-                "starting our conversation", system_msg_a, "Agent A"
-            )
-        else:
-            agent_a_response = generate_ai_response(
-                current_message, system_msg_a, "Agent A"
-            )
+def start_conversation(system_msg_a, system_msg_b, num_turns=2):
+    if not system_msg_a.strip() or not system_msg_b.strip():
+        raise ValueError("Both system messages must be provided and cannot be empty.")
 
+    conversation_a = [{"role": "system", "content": system_msg_a}]
+    conversation_b = [{"role": "system", "content": system_msg_b}]
+
+    # initial messages from agents
+    init_message = "Hello, I'd like to have a conversation with you about ai ethics."
+
+    conversation_a.append({"role": "user", "content": init_message})
+
+    conversation = [("Agent B", init_message)]
+    yield conversation
+
+    for _ in range(num_turns):
+        agent_a_response = generate_ai_response(conversation_a)
+        conversation_a.append({"role": "assistant", "content": agent_a_response})
+        conversation_b.append({"role": "user", "content": agent_a_response})
         conversation.append(("Agent A", agent_a_response))
         yield conversation
-        time.sleep(0.5)  # Brief pause for visual effect
 
-        # Agent B responds
-        agent_b_response = generate_ai_response(
-            agent_a_response, system_msg_b, "Agent B"
-        )
+        agent_b_response = generate_ai_response(conversation_b)
+        conversation_b.append({"role": "assistant", "content": agent_b_response})
+        conversation_a.append({"role": "user", "content": agent_b_response})
         conversation.append(("Agent B", agent_b_response))
-        current_message = agent_b_response
         yield conversation
-        time.sleep(0.5)  # Brief pause for visual effect
-
-    conversation.append(("System", "🏁 **Conversation Complete**"))
-    yield conversation
 
 
 def format_conversation_for_display(conversation):
-    """
-    Formats the conversation for the chatbot display
-    """
     formatted = []
     for speaker, message in conversation:
-        if speaker == "System":
+        if speaker == "Agent A":
             formatted.append((None, message))
-        elif speaker == "Agent A":
+        elif speaker == "Agent B":
             formatted.append((message, None))
-        else:  # Agent B
-            formatted.append((None, message))
     return formatted
 
 
 def save_conversation(conversation):
-    """
-    Saves the conversation to a text file
-    """
     if not conversation:
         return None, "No conversation to save."
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"ai_conversation_{timestamp}.txt"
+    timestamp = datetime.now()
+    filename = f"conversation__{timestamp.strftime('%Y%m%d_%H%M%S')}.txt"
 
     content = "AI-to-AI Conversation Log\n"
-    content += f"Generated on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+    content += f"Generated on: {timestamp.strftime('%Y-%m-%d %H:%M:%S')}\n"
     content += "=" * 50 + "\n\n"
 
     for speaker, message in conversation:
-        if speaker == "System":
-            content += f"[SYSTEM] {message}\n\n"
-        else:
-            content += f"{speaker}: {message}\n\n"
+        content += f"{speaker}: {message.strip().replace('\n', ' ')}\n"
 
-    # Save to file
-    with open(filename, "w", encoding="utf-8") as f:
+    with open(filename, "w+", encoding="utf-8") as f:
         f.write(content)
 
     return filename, f"Conversation saved as {filename}"
 
 
-# Custom CSS for better visual appeal
-with open("static/styles.css") as css_file:
-    custom_css = css_file.read()
+custom_css = """.gradio-container {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
 
-with open("static/index.html") as html_file:
-    custom_html = html_file.read()
+.system-input {
+    border-radius: 10px !important;
+    border: 2px solid #e1e5e9 !important;
+}
+
+.start-button {
+    background: linear-gradient(45deg, #667eea 0%, #764ba2 100%) !important;
+    border: none !important;
+    border-radius: 25px !important;
+    color: white !important;
+    font-weight: bold !important;
+    padding: 15px 30px !important;
+    font-size: 16px !important;
+    transition: all 0.3s ease !important;
+}
+
+.start-button:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4) !important;
+}
+
+.save-button {
+    background: linear-gradient(45deg, #56ab2f 0%, #a8e6cf 100%) !important;
+    border: none !important;
+    border-radius: 20px !important;
+    color: white !important;
+    font-weight: bold !important;
+}
+
+.conversation-box {
+    border-radius: 15px !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+}"""
 
 
-# Create the Gradio interface
-with gr.Blocks(css=custom_css, title="AI-to-AI Conversation Interface") as demo:
-    gr.HTML(custom_html)
+custom_html = """<div style="text-align: center; padding: 20px;">
+    <h1 style="background: linear-gradient(45deg, #667eea, #764ba2);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-size: 2.5em;
+        margin-bottom: 10px;">
+        🤖 AI-to-AI Conversation Interface
+    </h1>
+    <p style="font-size: 1.2em; color: #666; margin-bottom: 30px;">
+        Set up system messages for two AI agents and watch them converse!
+    </p>
+</div>"""
 
-    # Store conversation data
+
+with gr.Blocks(css=custom_css, title="🤖 AI-to-AI Conversation Interface") as demo:
     conversation_data = gr.State([])
 
+    gr.HTML(custom_html)
     with gr.Tabs() as tabs:
-        with gr.TabItem("🚀 Setup & Start Conversation", id=0) as setup_tab:
+        with gr.TabItem("⚙️ Setup & Start Conversation", id=0):
             with gr.Row():
                 with gr.Column(scale=1):
                     gr.HTML(
                         "<h3 style='color: #667eea; margin-bottom: 15px;'>🤖 Agent A System Message</h3>"
                     )
                     system_msg_a = gr.Textbox(
-                        placeholder="Enter the system message for Agent A (e.g., 'You are a helpful assistant focused on creative solutions...')",
+                        placeholder="Enter the system message for Agent A (e.g., 'You are an analytical assistant...')",
                         lines=4,
                         label="",
                         elem_classes=["system-input"],
@@ -168,7 +162,7 @@ with gr.Blocks(css=custom_css, title="AI-to-AI Conversation Interface") as demo:
                         "<h3 style='color: #764ba2; margin-bottom: 15px;'>🤖 Agent B System Message</h3>"
                     )
                     system_msg_b = gr.Textbox(
-                        placeholder="Enter the system message for Agent B (e.g., 'You are an analytical assistant focused on logical reasoning...')",
+                        placeholder="Enter the system message for Agent B (e.g., 'You are an interviewer...')",
                         lines=4,
                         label="",
                         elem_classes=["system-input"],
@@ -177,9 +171,9 @@ with gr.Blocks(css=custom_css, title="AI-to-AI Conversation Interface") as demo:
             with gr.Row():
                 with gr.Column(scale=1):
                     num_turns = gr.Slider(
-                        minimum=1,
-                        maximum=10,
-                        value=5,
+                        minimum=2,
+                        maximum=50,
+                        value=2,
                         step=1,
                         label="Number of conversation turns",
                         info="How many back-and-forth exchanges between agents",
@@ -201,7 +195,7 @@ with gr.Blocks(css=custom_css, title="AI-to-AI Conversation Interface") as demo:
                 label="AI-to-AI Conversation",
                 height=600,
                 elem_classes=["conversation-box"],
-                avatar_images=("🤖", "🔷"),
+                avatar_images=("static/chatbot1.ico", "static/chatbot2.ico"),
             )
 
             with gr.Row():
@@ -212,14 +206,13 @@ with gr.Blocks(css=custom_css, title="AI-to-AI Conversation Interface") as demo:
 
             status_msg = gr.Textbox(label="Status", interactive=False)
 
-    # Event handlers
+    # event handlers
     def run_conversation(sys_a, sys_b, turns):
         for conv in start_conversation(sys_a, sys_b, turns):
             formatted = format_conversation_for_display(conv)
             yield formatted, conv
 
     def start_and_switch_tab(sys_a, sys_b, turns):
-        """Start conversation and switch to conversation tab"""
         return gr.Tabs(selected=1), [], "🚀 Starting conversation..."
 
     start_btn.click(
