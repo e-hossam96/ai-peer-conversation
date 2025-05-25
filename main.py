@@ -75,33 +75,21 @@ def start_conversation(
 
     conversation_a.append({"role": "user", "content": init_message})
 
-    conversation = [("Agent B", init_message)]
+    conversation = [{"role": "user", "content": init_message}]
     yield conversation
 
     for _ in range(num_turns):
         agent_a_response = generate_response(conversation_a)
         conversation_a.append({"role": "assistant", "content": agent_a_response})
         conversation_b.append({"role": "user", "content": agent_a_response})
-        conversation.append(("Agent A", agent_a_response))
+        conversation.append({"role": "assistant", "content": agent_a_response})
         yield conversation
 
         agent_b_response = generate_response(conversation_b)
         conversation_b.append({"role": "assistant", "content": agent_b_response})
         conversation_a.append({"role": "user", "content": agent_b_response})
-        conversation.append(("Agent B", agent_b_response))
+        conversation.append({"role": "user", "content": agent_b_response})
         yield conversation
-
-
-def format_conversation_for_display(
-    conversation: list[dict[str, str]],
-) -> list[tuple[str | None, str | None]]:
-    formatted = []
-    for speaker, message in conversation:
-        if speaker == "Agent A":
-            formatted.append((message, None))
-        elif speaker == "Agent B":
-            formatted.append((None, message))
-    return formatted
 
 
 def save_conversation(conversation):
@@ -115,9 +103,11 @@ def save_conversation(conversation):
     content += f"Generated on: {timestamp.strftime('%Y-%m-%d %H:%M:%S')}\n"
     content += "=" * 50 + "\n\n"
 
-    for speaker, message in conversation:
-        to_save_message = message.strip().replace("\n", " ")
-        content += f"{speaker}: {to_save_message}\n"
+    role_map = {"assistant": "Agent A", "user": "Agent B"}
+
+    for message in conversation:
+        to_save_message = message["content"].strip().replace("\n", " ")
+        content += f"{role_map[message['role']]}: {to_save_message}\n"
 
     with open(filename, "w+", encoding="utf-8") as f:
         f.write(content)
@@ -192,9 +182,9 @@ with gr.Blocks(
             with gr.Row():
                 with gr.Column(scale=1):
                     num_turns = gr.Slider(
-                        minimum=2,
+                        minimum=1,
                         maximum=50,
-                        value=2,
+                        value=1,
                         step=1,
                         label="Number of conversation turns",
                         info=("Number of back-and-forth exchanges between agents"),
@@ -216,7 +206,7 @@ with gr.Blocks(
             )
 
             chatbot = gr.Chatbot(
-                type="tuples",
+                type="messages",
                 label="AI-to-AI Conversation",
                 height=600,
                 elem_classes=["conversation-box"],
@@ -234,8 +224,8 @@ with gr.Blocks(
     # event handlers
     def run_conversation(sys_a, sys_b, arg, turns):
         for conv in start_conversation(sys_a, sys_b, arg, turns):
-            formatted = format_conversation_for_display(conv)
-            yield formatted, conv
+            yield gr.update(value=conv), None, "Conversation running..."
+        yield gr.update(value=conv), conv, "Conversation finished..."
 
     def start_and_switch_tab(sys_a, sys_b, arg, turns):
         return gr.Tabs(selected=1), [], "🚀 Starting conversation..."
@@ -247,7 +237,7 @@ with gr.Blocks(
     ).then(
         fn=run_conversation,
         inputs=[system_msg_a, system_msg_b, argument, num_turns],
-        outputs=[chatbot, conversation_data],
+        outputs=[chatbot, conversation_data, status_msg],
     )
 
     def handle_save(conversation):
