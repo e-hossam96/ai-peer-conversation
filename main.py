@@ -44,19 +44,24 @@ llm_client = openai.Client(
 )
 
 
-def generate_response(messages: list[dict[str, str]]) -> str:
-    response = llm_client.chat.completions.create(
-        messages=messages,
-        model=llm_settings.model_name,
-        max_tokens=llm_settings.max_completion_tokens,
-        temperature=llm_settings.temperature,
-    )
-    content = "I don't have an answer for that."
+def generate_response(messages: list[dict[str, str]]) -> Iterator[str]:
     try:
-        content = response.choices[0].message.content.strip()
+        response = llm_client.chat.completions.create(
+            messages=messages,
+            model=llm_settings.model_name,
+            max_tokens=llm_settings.max_completion_tokens,
+            temperature=llm_settings.temperature,
+            stream=True,
+        )
+
+        content = ""
+        for chunk in response:
+            if chunk.choices[0].delta.content is not None:
+                chunk_content = chunk.choices[0].delta.content
+                content += chunk_content
+                yield content
     except (IndexError, AttributeError):
-        pass
-    return content
+        yield "I don't have an answer for that."
 
 
 def start_conversation(
@@ -79,22 +84,35 @@ def start_conversation(
     yield conversation
 
     for _ in range(num_turns - 1):
-        agent_a_response = generate_response(conversation_a)
+        agent_a_response = ""
+        conversation.append({"role": "assistant", "content": agent_a_response})
+        for partial_response in generate_response(conversation_a):
+            conversation[-1] = {"role": "assistant", "content": partial_response}
+            agent_a_response = partial_response
+            yield conversation
+
         conversation_a.append({"role": "assistant", "content": agent_a_response})
         conversation_b.append({"role": "user", "content": agent_a_response})
-        conversation.append({"role": "assistant", "content": agent_a_response})
-        yield conversation
 
-        agent_b_response = generate_response(conversation_b)
+        agent_b_response = ""
+        conversation.append({"role": "user", "content": agent_b_response})
+        for partial_response in generate_response(conversation_b):
+            conversation[-1] = {"role": "user", "content": partial_response}
+            agent_b_response = partial_response
+            yield conversation
+
         conversation_b.append({"role": "assistant", "content": agent_b_response})
         conversation_a.append({"role": "user", "content": agent_b_response})
-        conversation.append({"role": "user", "content": agent_b_response})
+
+    agent_a_response = ""
+    conversation.append({"role": "assistant", "content": agent_a_response})
+    for partial_response in generate_response(conversation_a):
+        conversation[-1] = {"role": "assistant", "content": partial_response}
+        agent_a_response = partial_response
         yield conversation
 
-    agent_a_response = generate_response(conversation_a)
     conversation_a.append({"role": "assistant", "content": agent_a_response})
     conversation_b.append({"role": "user", "content": agent_a_response})
-    conversation.append({"role": "assistant", "content": agent_a_response})
     yield conversation
 
 
