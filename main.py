@@ -73,7 +73,9 @@ def start_conversation(
         raise ValueError("An argument must be provided.")
 
     conversation_a = [{"role": "system", "content": system_msg_a}]
-    conversation_b = [{"role": "system", "content": system_msg_b}]
+    conversation_b = [
+        {"role": "system", "content": system_msg_b.format(argument=argument)}
+    ]
 
     # initial message from agent B -> sent to agent A
     init_message = init_prompt.format(argument=argument)

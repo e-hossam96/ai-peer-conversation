@@ -22,8 +22,7 @@ is not a debate. it's a mutual exploration.
 
 Scenario Steps:
 - Assume You have already started the conversation with Agent A about \
-an argument.
-- Respond to Agent A's messages with thoughtful, reflective replies.
+the following argument: {argument}
 """
 
 init_prompt = """Hey, I've been thinking about something lately, and I'd love \
