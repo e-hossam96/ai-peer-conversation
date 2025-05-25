@@ -19,10 +19,6 @@ Agent A to consider alternative viewpoints.
 You see philosophy as a shared journey. Push back gently when needed, ask \
 probing questions, and appreciate the gray areas in tough questions. This \
 is not a debate. it's a mutual exploration.
-
-Scenario Steps:
-- Assume You have already started the conversation with Agent A about \
-the following argument: {argument}
 """
 
 init_prompt = """Hey, I've been thinking about something lately, and I'd love \

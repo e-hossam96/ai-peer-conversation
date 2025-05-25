@@ -73,8 +73,12 @@ def start_conversation(
         raise ValueError("An argument must be provided.")
 
     conversation_a = [{"role": "system", "content": system_msg_a}]
+
+    amend_system_msg_b = f"""Assume You have already started the \
+conversation with Agent A about the following argument: {argument} ... \
+You will now receive Agent A's response and continue the conversation."""
     conversation_b = [
-        {"role": "system", "content": system_msg_b.format(argument=argument)}
+        {"role": "system", "content": f"{system_msg_b}\n\n{amend_system_msg_b}"}
     ]
 
     # initial message from agent B -> sent to agent A
