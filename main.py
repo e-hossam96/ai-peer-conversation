@@ -126,13 +126,14 @@ custom_css = """.gradio-container {
 
 
 custom_html = """<div style="text-align: center; padding: 20px;">
-    <h1 style="background: linear-gradient(45deg, #667eea, #764ba2);
+    <h1 style="font-size: 2.5em; margin-bottom: 10px;">
+        🤖 <span style="
+        background: linear-gradient(45deg, #667eea, #764ba2);
         -webkit-background-clip: text;
         background-clip: text;
-        -webkit-text-fill-color: transparent;
-        font-size: 2.5em;
-        margin-bottom: 10px;">
-        🤖 AI-to-AI Conversation Interface
+        -webkit-text-fill-color: transparent;">
+            AI-to-AI Conversation Interface
+        </span>
     </h1>
     <p style="font-size: 1.2em; color: #666; margin-bottom: 30px;">
         Set up system messages for two AI agents and watch them converse!
@@ -237,6 +238,6 @@ with gr.Blocks(css=custom_css, title="🤖 AI-to-AI Conversation Interface") as 
         fn=handle_save, inputs=[conversation_data], outputs=[download_file, status_msg]
     )
 
-# Launch the interface
+# launch the interface
 if __name__ == "__main__":
     demo.launch(server_name="0.0.0.0", server_port=7860, show_error=True)
