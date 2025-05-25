@@ -77,7 +77,8 @@ def save_conversation(conversation):
     content += "=" * 50 + "\n\n"
 
     for speaker, message in conversation:
-        content += f"{speaker}: {message.strip().replace('\n', ' ')}\n"
+        to_save_message = message.strip().replace("\n", " ")
+        content += f"{speaker}: {to_save_message}\n"
 
     with open(filename, "w+", encoding="utf-8") as f:
         f.write(content)
