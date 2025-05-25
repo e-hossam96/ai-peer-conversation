@@ -78,7 +78,7 @@ def start_conversation(
     conversation = [{"role": "user", "content": init_message}]
     yield conversation
 
-    for _ in range(num_turns):
+    for _ in range(num_turns - 1):
         agent_a_response = generate_response(conversation_a)
         conversation_a.append({"role": "assistant", "content": agent_a_response})
         conversation_b.append({"role": "user", "content": agent_a_response})
@@ -90,6 +90,12 @@ def start_conversation(
         conversation_a.append({"role": "user", "content": agent_b_response})
         conversation.append({"role": "user", "content": agent_b_response})
         yield conversation
+
+    agent_a_response = generate_response(conversation_a)
+    conversation_a.append({"role": "assistant", "content": agent_a_response})
+    conversation_b.append({"role": "user", "content": agent_a_response})
+    conversation.append({"role": "assistant", "content": agent_a_response})
+    yield conversation
 
 
 def save_conversation(conversation):
