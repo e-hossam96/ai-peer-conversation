@@ -8,7 +8,7 @@ from locales import (
     gradio_custom_html,
     system_message_a,
     system_message_b,
-    init_message,
+    init_prompt,
 )
 
 
@@ -60,16 +60,18 @@ def generate_response(messages: list[dict[str, str]]) -> str:
 
 
 def start_conversation(
-    system_msg_a: str, system_msg_b: str, num_turns: int = 2
+    system_msg_a: str, system_msg_b: str, argument: str, num_turns: int = 2
 ) -> Iterator[list[tuple[str, str]]]:
     if not system_msg_a.strip() or not system_msg_b.strip():
         raise ValueError("Both system messages must be provided.")
+    if not argument.strip():
+        raise ValueError("An argument must be provided.")
 
     conversation_a = [{"role": "system", "content": system_msg_a}]
     conversation_b = [{"role": "system", "content": system_msg_b}]
 
-    # initial messages from agent B -> sent to agent A
-    # init_message += "Hello, I'd like to have a conversation with you about ai ethics."
+    # initial message from agent B -> sent to agent A
+    init_message = init_prompt.format(argument=argument)
 
     conversation_a.append({"role": "user", "content": init_message})
 
@@ -96,9 +98,9 @@ def format_conversation_for_display(
     formatted = []
     for speaker, message in conversation:
         if speaker == "Agent A":
-            formatted.append((None, message))
-        elif speaker == "Agent B":
             formatted.append((message, None))
+        elif speaker == "Agent B":
+            formatted.append((None, message))
     return formatted
 
 
@@ -168,6 +170,25 @@ with gr.Blocks(
                         elem_classes=["system-input"],
                     )
 
+                    gr.HTML(
+                        (
+                            "<h3 style='color: #764ba2; margin-bottom: 15px;'>"
+                            "🧐 Philosophical Argument</h3>"
+                        )
+                    )
+                    argument = gr.Textbox(
+                        placeholder=(
+                            "Enter the philosophical argument (e.g., 'AI Ethics...')"
+                        ),
+                        value=(
+                            "AI Ethics: "
+                            "Should AI systems be held accountable for their actions?"
+                        ),
+                        lines=1,
+                        label="",
+                        elem_classes=["system-input"],
+                    )
+
             with gr.Row():
                 with gr.Column(scale=1):
                     num_turns = gr.Slider(
@@ -186,7 +207,7 @@ with gr.Blocks(
                     elem_classes=["start-button"],
                 )
 
-        with gr.TabItem("💬 Live Conversation", id=1) as conversation_tab:
+        with gr.TabItem("💬 Conversation", id=1) as conversation_tab:
             gr.HTML(
                 (
                     "<h3 style='text-align: center; color: #444; margin-bottom: 20px;'>"
@@ -195,6 +216,7 @@ with gr.Blocks(
             )
 
             chatbot = gr.Chatbot(
+                type="tuples",
                 label="AI-to-AI Conversation",
                 height=600,
                 elem_classes=["conversation-box"],
@@ -210,21 +232,21 @@ with gr.Blocks(
             status_msg = gr.Textbox(label="Status", interactive=False)
 
     # event handlers
-    def run_conversation(sys_a, sys_b, turns):
-        for conv in start_conversation(sys_a, sys_b, turns):
+    def run_conversation(sys_a, sys_b, arg, turns):
+        for conv in start_conversation(sys_a, sys_b, arg, turns):
             formatted = format_conversation_for_display(conv)
             yield formatted, conv
 
-    def start_and_switch_tab(sys_a, sys_b, turns):
+    def start_and_switch_tab(sys_a, sys_b, arg, turns):
         return gr.Tabs(selected=1), [], "🚀 Starting conversation..."
 
     start_btn.click(
         fn=start_and_switch_tab,
-        inputs=[system_msg_a, system_msg_b, num_turns],
+        inputs=[system_msg_a, system_msg_b, argument, num_turns],
         outputs=[tabs, conversation_data, status_msg],
     ).then(
         fn=run_conversation,
-        inputs=[system_msg_a, system_msg_b, num_turns],
+        inputs=[system_msg_a, system_msg_b, argument, num_turns],
         outputs=[chatbot, conversation_data],
     )
 
