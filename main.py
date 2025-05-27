@@ -1,7 +1,8 @@
 import openai
 import gradio as gr
+from pydantic import Field
 from datetime import datetime
-from typing_extensions import Iterator
+from typing_extensions import Iterator, Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from locales import (
     gradio_custom_css,
@@ -19,7 +20,7 @@ class OpenAISettings(BaseSettings):
         env_prefix="OPENAI_",
         extra="ignore",
     )
-    api_key: str
+    api_key: str = Field(..., min_length=1)
     api_base: str = "https://api.openai.com/v1"
 
 
@@ -44,7 +45,9 @@ llm_client = openai.Client(
 )
 
 
-def generate_response(messages: list[dict[str, str]]) -> Iterator[str]:
+def generate_response(
+    messages: list[dict[Literal["role", "content"], str]],
+) -> Iterator[str]:
     try:
         response = llm_client.chat.completions.create(
             messages=messages,
@@ -66,7 +69,7 @@ def generate_response(messages: list[dict[str, str]]) -> Iterator[str]:
 
 def start_conversation(
     system_msg_a: str, system_msg_b: str, argument: str, num_turns: int = 2
-) -> Iterator[list[tuple[str, str]]]:
+) -> Iterator[list[dict[Literal["role", "content"], str]]]:
     if not system_msg_a.strip() or not system_msg_b.strip():
         raise ValueError("Both system messages must be provided.")
     if not argument.strip():
@@ -145,6 +148,7 @@ def save_conversation(conversation):
     return filename, f"Conversation saved as {filename}"
 
 
+is_conv_stopped = False
 with gr.Blocks(
     css=gradio_custom_css, title="🤖 AI-to-AI Conversation Interface"
 ) as demo:
@@ -244,30 +248,47 @@ with gr.Blocks(
             )
 
             with gr.Row():
+                stop_btn = gr.Button(
+                    "🛑 Stop Conversation", elem_classes=["stop-button"]
+                )
                 save_btn = gr.Button(
                     "💾 Save Conversation", elem_classes=["save-button"]
                 )
-                download_file = gr.File(label="Download Conversation", visible=False)
 
-            status_msg = gr.Textbox(label="Status", interactive=False)
+            with gr.Row():
+                status_msg = gr.Textbox(label="Status", interactive=False)
+                download_file = gr.File(label="Download Conversation", visible=False)
 
     # event handlers
     def run_conversation(sys_a, sys_b, arg, turns):
         for conv in start_conversation(sys_a, sys_b, arg, turns):
-            yield gr.update(value=conv), None, "Conversation running..."
-        yield gr.update(value=conv), conv, "Conversation finished..."
+            if is_conv_stopped:
+                break
+            yield gr.update(value=conv), conv, "Conversation running..."
 
-    def start_and_switch_tab(sys_a, sys_b, arg, turns):
+        if is_conv_stopped:
+            yield gr.update(value=conv), conv, "Conversation stopped..."
+        else:
+            yield gr.update(value=conv), conv, "Conversation finished..."
+
+    def start_and_switch_tab():
         return gr.Tabs(selected=1), [], "🚀 Starting conversation..."
 
     start_btn.click(
         fn=start_and_switch_tab,
-        inputs=[system_msg_a, system_msg_b, argument, num_turns],
         outputs=[tabs, conversation_data, status_msg],
     ).then(
         fn=run_conversation,
         inputs=[system_msg_a, system_msg_b, argument, num_turns],
         outputs=[chatbot, conversation_data, status_msg],
+    )
+
+    def stop_conversation():
+        global is_conv_stopped
+        is_conv_stopped = True
+
+    stop_btn.click(
+        fn=stop_conversation,
     )
 
     def handle_save(conversation):

@@ -60,6 +60,14 @@ gradio_custom_css = """.gradio-container {
     font-weight: bold !important;
 }
 
+.stop-button {
+    background: linear-gradient(135deg, #ff4757, #ff3742) !important;
+    border: none !important;
+    border-radius: 20px !important;
+    color: white !important;
+    font-weight: bold !important;
+}
+
 .conversation-box {
     border-radius: 15px !important;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
