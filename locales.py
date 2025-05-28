@@ -68,6 +68,14 @@ gradio_custom_css = """.gradio-container {
     font-weight: bold !important;
 }
 
+.edit-button {
+    background: linear-gradient(45deg, #f7b733 0%, #fc4a1a 100%) !important;
+    border: none !important;
+    border-radius: 20px !important;
+    color: white !important;
+    font-weight: bold !important;
+}
+
 .conversation-box {
     border-radius: 15px !important;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
