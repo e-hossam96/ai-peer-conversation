@@ -213,22 +213,44 @@ CSS = (
     + """
 :root {
     --hm-ink: #15171A; --hm-ink-muted: #585B61; --hm-line: #D9D5CC;
-    --hm-signal: #B5380A; --hm-paper-sunken: #EBE8E1;
+    --hm-line-strong: #8A8C90; --hm-signal: #B5380A; --hm-paper-sunken: #EBE8E1;
 }
 .dark {
     --hm-ink: #EDEBE6; --hm-ink-muted: #A2A39F; --hm-line: #2E3034;
-    --hm-signal: #FF7442; --hm-paper-sunken: #0B0C0D;
+    --hm-line-strong: #6B6E73; --hm-signal: #FF7442; --hm-paper-sunken: #0B0C0D;
     --color-accent: #FF7442; /* Gradio has no dark variant for this one */
 }
 
 .gradio-container { max-width: 1120px !important; margin: 0 auto !important; }
 
-/* header */
-.hm-header { padding: 32px 0 24px; border-bottom: 1px solid var(--hm-line); }
-.hm-header .hm-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
-.hm-header .hm-brand svg { height: 24px; width: auto; display: block; }
-.hm-header .hm-brand .hm-h { fill: var(--hm-ink); }
-.hm-header .hm-brand .hm-dot { fill: var(--hm-signal); }
+/* site bar: lockup left, nav and theme toggle right */
+.hm-site-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 24px 0; border-bottom: 1px solid var(--hm-line);
+}
+.hm-lockup {
+    display: inline-flex; align-items: center; gap: 10px;
+    color: var(--hm-ink) !important; text-decoration: none !important;
+}
+.hm-lockup svg { height: 22px; width: auto; display: block; }
+.hm-lockup span {
+    font: 600 18px/24px "IBM Plex Sans", system-ui, sans-serif; letter-spacing: -0.01em;
+}
+.hm-mark .hm-h { fill: var(--hm-ink); }
+.hm-mark .hm-dot { fill: var(--hm-signal); }
+.hm-nav { display: flex; align-items: center; gap: 24px; font-size: 15px; }
+.hm-nav a { color: var(--hm-ink-muted) !important; text-decoration: none !important; }
+.hm-nav a:hover { color: var(--hm-ink) !important; }
+.hm-theme-toggle {
+    font: 500 14px/20px "IBM Plex Sans", system-ui, sans-serif; color: var(--hm-ink);
+    background: transparent; border: 1px solid var(--hm-line-strong); border-radius: 4px;
+    padding: 6px 12px; cursor: pointer; transition: background-color .15s ease;
+}
+.hm-theme-toggle:hover { background: var(--hm-paper-sunken); }
+.hm-theme-toggle:focus-visible { outline: 2px solid var(--hm-signal); outline-offset: 2px; }
+
+/* hero */
+.hm-header { padding: 64px 0 32px; }
 .hm-label {
     font: 500 12px/16px "JetBrains Mono", ui-monospace, monospace;
     letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-ink-muted);
@@ -241,6 +263,10 @@ CSS = (
 .hm-header p {
     font: 400 20px/32px "IBM Plex Sans", system-ui, sans-serif;
     color: var(--hm-ink-muted); max-width: 68ch; margin: 0;
+}
+@media (max-width: 860px) {
+    .hm-nav .hm-nav-link { display: none; }
+    .hm-header { padding: 48px 0 24px; }
 }
 @media (max-width: 640px) {
     .hm-header h1 { font-size: 32px; line-height: 40px; }
@@ -272,20 +298,26 @@ CSS = (
     color: var(--hm-ink-muted) !important;
 }
 
-/* footer */
+/* footer: site link, token row, tagline */
 .hm-footer {
-    margin-top: 48px; padding: 16px 0; border-top: 1px solid var(--hm-line);
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-top: 96px; padding: 24px 0 32px; border-top: 1px solid var(--hm-line);
 }
-.hm-footer a { color: var(--hm-signal); text-decoration: none; }
-.hm-footer a:hover { text-decoration: underline; }
-footer { display: none !important; }
+.hm-footer a {
+    font: 400 14px/22px "JetBrains Mono", ui-monospace, monospace;
+    color: var(--hm-ink-muted) !important; text-decoration: none !important;
+}
+.hm-footer a:hover { color: var(--hm-ink) !important; }
+.hm-token-row { display: flex; gap: 4px; }
+.hm-token-row span { width: 10px; height: 10px; background: var(--hm-line); }
+.hm-token-row span.on { background: var(--hm-signal); }
+footer { display: none !important; } /* Gradio's own footer */
 """
 )
 
 # The "h." mark, recoloured through CSS so it follows light and dark mode.
 _MARK_SVG = (
-    '<svg viewBox="0 0 70 64" aria-hidden="true">'
+    '<svg class="hm-mark" viewBox="0 0 70 64" aria-hidden="true">'
     '<rect class="hm-h" x="8" y="6" width="12" height="52"/>'
     '<rect class="hm-h" x="8" y="26" width="36" height="12"/>'
     '<rect class="hm-h" x="32" y="26" width="12" height="32"/>'
@@ -293,22 +325,59 @@ _MARK_SVG = (
     "</svg>"
 )
 
-HEADER_HTML = f"""<header class="hm-header">
-    <div class="hm-brand">{_MARK_SVG}
-        <span class="hm-label">Hossam Mostafa · Experiments</span>
-    </div>
-    <span class="hm-label">01 / Two agents, one question</span>
+SPACE_URL = "https://huggingface.co/spaces/e-hossam96/ai-peer-conversation"
+SITE_URL = "https://hossammostafa.ai"
+
+HEADER_HTML = f"""<div class="hm-site-header">
+    <a class="hm-lockup" href="{SITE_URL}" aria-label="Hossam Mostafa, home">
+        {_MARK_SVG}<span>Hossam Mostafa</span>
+    </a>
+    <nav class="hm-nav" aria-label="Main">
+        <a class="hm-nav-link" href="{SPACE_URL}/tree/main" target="_blank"
+           rel="noopener">Source code</a>
+        <a class="hm-nav-link" href="{SITE_URL}" target="_blank"
+           rel="noopener">More work</a>
+        <button class="hm-theme-toggle" id="hm-theme-toggle" type="button">Dark theme</button>
+    </nav>
+</div>
+<header class="hm-header">
+    <span class="hm-label">LLM agents · Dialogue demo</span>
     <h1>AI peer <span class="hm-signal">conversation</span></h1>
     <p>Give two language models their own personas and one question to
     discuss. Watch the exchange stream in, stop it at any turn, rewrite the
     last message and let them continue from there.</p>
 </header>"""
 
-FOOTER_HTML = """<div class="hm-footer">
+FOOTER_HTML = f"""<div class="hm-footer">
+    <a href="{SITE_URL}">hossammostafa.ai</a>
+    <div class="hm-token-row" aria-hidden="true">
+        <span></span><span></span><span></span><span class="on"></span><span></span><span></span>
+    </div>
     <span class="hm-label">AI engineering, measured.</span>
-    <a class="hm-label" href="https://hossammostafa.ai" target="_blank"
-       rel="noopener">hossammostafa.ai</a>
 </div>"""
+
+# Runs once the app has mounted. Gradio marks dark mode with a `dark` class
+# on <body>; the toggle flips it and remembers the choice. gr.HTML does not
+# run scripts, so the click is handled by delegation from the document.
+THEME_JS = """
+() => {
+    const KEY = "hm-theme";
+    const apply = (theme) => {
+        document.body.classList.toggle("dark", theme === "dark");
+        const btn = document.getElementById("hm-theme-toggle");
+        if (btn) btn.textContent = theme === "dark" ? "Light theme" : "Dark theme";
+    };
+    const current = () => document.body.classList.contains("dark") ? "dark" : "light";
+    const saved = localStorage.getItem(KEY);
+    apply(saved || current());
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest("#hm-theme-toggle")) return;
+        const next = current() === "dark" ? "light" : "dark";
+        localStorage.setItem(KEY, next);
+        apply(next);
+    });
+}
+"""
 
 
 def section(label: str, title: str) -> str:
@@ -319,10 +388,7 @@ def section(label: str, title: str) -> str:
     )
 
 
-THUMBNAIL_URL = (
-    "https://huggingface.co/spaces/e-hossam96/ai-peer-conversation"
-    "/resolve/main/static/thumbnail.png"
-)
+THUMBNAIL_URL = f"{SPACE_URL}/resolve/main/static/thumbnail.png"
 _DESCRIPTION = "Two language models discuss one question, turn by turn."
 
 # Link-preview tags, so a shared Space URL shows static/thumbnail.png.

@@ -19,6 +19,7 @@ from theme import (
     HEAD_HTML,
     HEADER_HTML,
     STATIC_DIR,
+    THEME_JS,
     build_theme,
     section,
 )
@@ -210,7 +211,11 @@ def status(text: str) -> str:
 gr.set_static_paths(paths=[STATIC_DIR])
 
 with gr.Blocks(
-    theme=build_theme(), css=CSS, head=HEAD_HTML, title="AI peer conversation"
+    theme=build_theme(),
+    css=CSS,
+    head=HEAD_HTML,
+    js=THEME_JS,
+    title="AI peer conversation",
 ) as demo:
     conversation_data = gr.State([])
 
