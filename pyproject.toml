@@ -1,7 +1,7 @@
 [project]
 name = "ai-peer-conversation"
 version = "0.1.0"
-description = "Add your description here"
+description = "Two language models discuss one question, turn by turn."
 readme = "README.md"
 authors = [
     { name = "e-hossam96", email = "ehh.hossam@gmail.com" }
