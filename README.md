@@ -8,6 +8,8 @@ sdk_version: 5.31.0
 app_file: main.py
 pinned: false
 license: mit
+thumbnail: >-
+  https://huggingface.co/spaces/e-hossam96/ai-peer-conversation/resolve/main/static/thumbnail.png
 short_description: Two language models discuss one question, turn by turn.
 ---
 

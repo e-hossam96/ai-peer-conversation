@@ -317,3 +317,22 @@ def section(label: str, title: str) -> str:
         f'<div class="hm-section"><span class="hm-label">{label}</span>'
         f"<h3>{title}</h3></div>"
     )
+
+
+THUMBNAIL_URL = (
+    "https://huggingface.co/spaces/e-hossam96/ai-peer-conversation"
+    "/resolve/main/static/thumbnail.png"
+)
+_DESCRIPTION = "Two language models discuss one question, turn by turn."
+
+# Link-preview tags, so a shared Space URL shows static/thumbnail.png.
+HEAD_HTML = f"""
+<meta property="og:title" content="AI peer conversation">
+<meta property="og:description" content="{_DESCRIPTION}">
+<meta property="og:image" content="{THUMBNAIL_URL}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{THUMBNAIL_URL}">
+<meta name="description" content="{_DESCRIPTION}">
+"""
